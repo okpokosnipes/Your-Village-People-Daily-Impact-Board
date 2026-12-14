@@ -1,0 +1,28 @@
+name: Probe actuals sources
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Try sources
+        run: |
+          python3 - <<'EOF'
+          import urllib.request, datetime
+          d = datetime.date.today()
+          tests = {
+            "nasdaq": f"https://api.nasdaq.com/api/calendar/economicevents?date={d}",
+            "forexfactory": f"https://www.forexfactory.com/calendar?day={d.strftime('%b').lower()}{d.day}.{d.year}",
+            "tradingeconomics": "https://tradingeconomics.com/calendar",
+          }
+          for name, url in tests.items():
+              print("=====", name, url)
+              try:
+                  req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json, text/html"})
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      body = r.read().decode("utf-8", "ignore")
+                      print("STATUS", r.status, "LENGTH", len(body))
+                      print(body[:600])
+              except Exception as e:
+                  print("FAILED", e)
+          EOF
